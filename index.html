@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wedding Invitation Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&family=Noto+Serif+Tamil:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root { --maroon:#7a1f24; --gold:#c39a4b; --cream:#fff8ed; --ink:#3b1d1a; --muted:#7d6656; --line:#ead8bd; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Manrope, system-ui, sans-serif; color: var(--ink); background: #f4e6cf; }
+  header.app {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 22px; background: var(--maroon); color: #fff;
+  }
+  header.app h1 { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.5rem; }
+  header.app small { opacity: .75; display: block; font-size: .75rem; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 999px; padding: 10px 18px; font: 600 .85rem Manrope, sans-serif; cursor: pointer; }
+  .btn-gold { background: linear-gradient(135deg, #e7c77b, #b8862f); color: #3b1d1a; }
+  .btn-white { background: #fff; color: var(--maroon); }
+  .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .layout { display: grid; grid-template-columns: minmax(360px, 560px) 1fr; gap: 0; min-height: calc(100vh - 64px); }
+  form { padding: 20px; overflow-y: auto; max-height: calc(100vh - 64px); }
+  fieldset { border: 0; background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 24px -16px rgba(122,31,36,.4); }
+  legend { font-family: "Cormorant Garamond", serif; font-size: 1.3rem; font-weight: 600; color: var(--maroon); padding: 0; margin-bottom: 4px; float: left; width: 100%; }
+  legend + * { clear: both; }
+  .hint { font-size: .75rem; color: var(--muted); margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  .full { grid-column: 1 / -1; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--maroon); }
+  label > input, label > textarea { width: 100%; min-width: 0; }
+  form { overflow-x: hidden; }
+  .check > input { width: auto; }
+  input, textarea, select {
+    font: 500 .9rem Manrope, "Noto Serif Tamil", sans-serif; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: #fffdf8;
+    text-transform: none; letter-spacing: 0;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--gold); border-color: transparent; }
+  input[type=file] { padding: 7px; font-size: .78rem; }
+  input:invalid:not(:placeholder-shown), .touched input:invalid { border-color: #c0392b; }
+  textarea { resize: vertical; min-height: 60px; }
+  .check { flex-direction: row; align-items: center; gap: 8px; text-transform: none; font-size: .85rem; color: var(--ink); }
+  .sub { font-weight: 700; font-size: .8rem; color: var(--maroon); margin: 14px 0 8px; }
+  .row-card { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; position: relative; }
+  .row-card .del { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: #b33; cursor: pointer; font-size: 1.1rem; }
+  .small-btn { background: #f7ead6; color: var(--maroon); border: 0; border-radius: 999px; padding: 7px 14px; font: 600 .78rem Manrope; cursor: pointer; margin-right: 6px; }
+  .thumb { width: 100%; height: 70px; object-fit: cover; border-radius: 8px; margin-top: 4px; display: none; }
+  .thumb.show { display: block; }
+
+  .preview { position: sticky; top: 64px; height: calc(100vh - 64px); background: #2b1a18; display: flex; flex-direction: column; }
+  .preview-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; color: #eadbc4; font-size: .8rem; gap: 8px; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px; }
+  .seg button { background: none; border: 0; color: #eadbc4; padding: 5px 12px; border-radius: 999px; cursor: pointer; font: 600 .75rem Manrope; }
+  .seg button.on { background: #fff; color: var(--maroon); }
+  .frame-wrap { flex: 1; display: flex; justify-content: center; align-items: stretch; padding: 0 14px 14px; }
+  iframe#preview { width: 100%; height: 100%; border: 0; border-radius: 12px; background: #fff8ed; transition: width .3s; }
+  iframe#preview.mobile { width: 390px; }
+  .empty { margin: auto; text-align: center; color: #cdb99c; max-width: 300px; }
+  .empty b { font-family: "Cormorant Garamond", serif; font-size: 1.6rem; color: #f0d8a8; display: block; margin-bottom: 6px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .85rem; transition: transform .3s; z-index: 99; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    form { max-height: none; }
+    .preview { position: relative; top: 0; height: 85vh; }
+    .grid.three { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div>
+    <h1>💍 Wedding Invitation Generator</h1>
+    <small>Fill in the details → Generate → Download your animated invitation</small>
+  </div>
+  <div class="actions">
+    <button class="btn btn-ghost" type="button" id="resetBtn">Reset</button>
+    <button class="btn btn-gold" type="submit" form="inviteForm">✦ Generate Invitation</button>
+    <button class="btn btn-white" type="button" id="downloadBtn" disabled>⬇ Download HTML</button>
+    <button class="btn btn-white" type="button" id="openBtn" disabled>↗ Open</button>
+  </div>
+</header>
+
+<div class="layout">
+<form id="inviteForm" novalidate>
+
+  <fieldset>
+    <legend>1. Couple</legend>
+    <p class="hint">Short names appear on the scratch card. Full names appear in the family section.</p>
+    <div class="grid">
+      <label><span>Groom short name <b class="req">*</b></span><input name="groomShort" required value="Arun" /></label>
+      <label><span>Bride short name <b class="req">*</b></span><input name="brideShort" required value="Priya" /></label>
+      <label>Groom full name<input name="groomFull" value="S. Arun Kumar" /></label>
+      <label>Groom full name (Tamil)<input name="groomFullTa" value="S. அருண் குமார்" /></label>
+      <label>Bride full name<input name="brideFull" value="R. Priya" /></label>
+      <label>Bride full name (Tamil)<input name="brideFullTa" value="R. பிரியா" /></label>
+      <label>Top blessing line<input name="deity" value="ஸ்ரீ ராம ஜெயம்" /></label>
+      <label>City (shown on hero)<input name="city" value="Vellore" /></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Families</legend>
+    <p class="sub">Groom's family</p>
+    <div class="grid">
+      <label>Father<input name="gFather" value="K. Selvam" /></label>
+      <label>Father (Tamil)<input name="gFatherTa" value="K. செல்வம்" /></label>
+      <label>Mother<input name="gMother" value="S. Lakshmi" /></label>
+      <label>Mother (Tamil)<input name="gMotherTa" value="S. லட்சுமி" /></label>
+    </div>
+    <p class="sub">Bride's family</p>
+    <div class="grid">
+      <label>Father<input name="bFather" value="M. Raman" /></label>
+      <label>Father (Tamil)<input name="bFatherTa" value="M. ராமன்" /></label>
+      <label>Mother<input name="bMother" value="R. Kala" /></label>
+      <label>Mother (Tamil)<input name="bMotherTa" value="R. கலா" /></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Events</legend>
+    <p class="sub">Wedding (Muhurtham) — the countdown counts to this start time (IST)</p>
+    <div class="grid three">
+      <label><span>Date <b class="req">*</b></span><input type="date" name="wDate" required value="2026-12-13" /></label>
+      <label><span>Start <b class="req">*</b></span><input type="time" name="wStart" required value="07:30" /></label>
+      <label>End<input type="time" name="wEnd" value="09:00" /></label>
+      <label class="full">Venue line<input name="wVenue" value="Sri Balaji Mahal, Gandhi Road, Vellore" /></label>
+      <label class="full">Description<input name="wDesc" value="The auspicious wedding ceremony in the presence of loved ones." /></label>
+    </div>
+
+    <p class="sub"><label class="check"><input type="checkbox" name="rEnabled" checked /> Include Reception</label></p>
+    <div class="grid three" id="receptionFields">
+      <label>Date<input type="date" name="rDate" value="2026-12-12" /></label>
+      <label>Start<input type="time" name="rStart" value="18:30" /></label>
+      <span></span>
+      <label class="full">Venue line<input name="rVenue" value="Sri Balaji Mahal, Gandhi Road, Vellore" /></label>
+      <label class="full">Description<input name="rDesc" value="An evening of wishes, celebration, photographs, and dinner." /></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Day Timeline</legend>
+    <p class="hint">Leave a title empty to skip that row.</p>
+    <div id="timelineRows"></div>
+    <button type="button" class="small-btn" id="addTimeline">+ Add item</button>
+    <button type="button" class="small-btn" id="autoTimeline">↻ Auto-fill from events</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>5. Venue</legend>
+    <div class="grid">
+      <label class="full"><span>Venue name <b class="req">*</b></span><input name="venueName" required value="Sri Balaji Mahal" /></label>
+      <label class="full">Address<input name="venueAddress" value="Gandhi Road, Vellore, Tamil Nadu" /></label>
+      <label class="full">Map search text (for the embedded map)<input name="mapQuery" placeholder="Defaults to venue name + address" /></label>
+      <label class="full">Google Maps link (optional, for "Get Directions")<input name="mapLink" type="url" placeholder="https://maps.app.goo.gl/..." /></label>
+      <label>District<input name="district" value="Vellore" /></label>
+      <label>Dress code<input name="dressCode" value="Traditional / Festive" /></label>
+      <label>Parking<input name="parking" value="Available on site" /></label>
+      <label>Arrive early (minutes)<input name="arriveEarly" type="number" min="0" value="20" /></label>
+    </div>
+    <p class="sub">Contact numbers</p>
+    <div id="contactRows"></div>
+    <button type="button" class="small-btn" id="addContact">+ Add contact</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>6. Love Story & Photos</legend>
+    <p class="hint">Photos are resized and embedded into the file — no separate upload needed.</p>
+    <div id="storyRows"></div>
+    <label class="full">Quote<textarea name="quote">Two hearts, one promise, a thousand beautiful memories yet to be made — and a lifetime to call each other home.</textarea></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>7. Background & Music</legend>
+    <div class="grid">
+      <label>Background photo<input type="file" accept="image/*" id="bgFile" /><img class="thumb" id="bgThumb" alt="" /></label>
+      <label>Music (MP3, ideally under 5 MB)<input type="file" accept="audio/*" id="musicFile" /><span class="hint" id="musicInfo"></span></label>
+    </div>
+  </fieldset>
+
+  <button class="btn btn-gold" type="submit" style="width:100%;padding:14px">✦ Generate Invitation</button>
+</form>
+
+<section class="preview">
+  <div class="preview-bar">
+    <span id="status">Preview</span>
+    <div class="seg"><button type="button" class="on" data-view="desktop">Desktop</button><button type="button" data-view="mobile">Mobile</button></div>
+  </div>
+  <div class="frame-wrap">
+    <div class="empty" id="empty"><b>Your invitation appears here</b>Fill in the form and press <em>Generate Invitation</em>.</div>
+    <iframe id="preview" title="Invitation preview" hidden></iframe>
+  </div>
+</section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// AUTO-GENERATED by tools/build-template.mjs — do not edit by hand.
+window.INVITE_CSS = "/* ===================== THEME ===================== */\n:root {\n  --cream: #fff8ed;\n  --ivory: #fffdf8;\n  --sand: #f6e6cc;\n  --gold: #c39a4b;\n  --gold-2: #e2c27a;\n  --gold-dark: #9a7430;\n  --maroon: #7a1f24;\n  --maroon-2: #5e161a;\n  --ink: #3b1d1a;\n  --muted: #7d6656;\n  --serif: \"Cormorant Garamond\", Georgia, serif;\n  --tamil: \"Noto Serif Tamil\", serif;\n  --sans: \"Manrope\", system-ui, sans-serif;\n  --radius: 26px;\n  --shadow: 0 25px 60px -25px rgba(122, 31, 36, .35);\n}\n\n* { box-sizing: border-box; margin: 0; padding: 0; }\nhtml { scroll-behavior: smooth; scroll-padding-top: 80px; }\nbody {\n  font-family: var(--sans);\n  color: var(--ink);\n  background: var(--cream);\n  line-height: 1.6;\n  overflow-x: hidden;\n}\nbody.locked { overflow: hidden; }\na { color: inherit; text-decoration: none; }\n\n/* Fixed background: put a photo at images/background.jpg to use it */\n.page-bg {\n  position: fixed; inset: 0; z-index: -1;\n  background:\n    linear-gradient(rgba(246, 226, 196, .55), rgba(240, 214, 175, .65)),\n    url(\"../images/background.jpg\") center/cover no-repeat,\n    radial-gradient(circle at 20% 20%, #fbe9cc, transparent 60%),\n    radial-gradient(circle at 80% 80%, #e9c9a2, transparent 55%),\n    linear-gradient(135deg, #f8e7cb, #edd2ab);\n}\n\n/* ===================== ENTRANCE ===================== */\n.entrance {\n  position: fixed; inset: 0; z-index: 100;\n  display: grid; place-items: center;\n  padding: 20px;\n  background:\n    radial-gradient(circle at 15% 15%, #fff6e8, transparent 50%),\n    radial-gradient(circle at 90% 90%, #e8c7a6, transparent 45%),\n    linear-gradient(135deg, #fbeedb, #f3dcbc);\n  transition: opacity 1s ease, visibility 1s ease;\n}\n.entrance.hide { opacity: 0; visibility: hidden; }\n\n.frame-corners { position: absolute; inset: 14px; border: 1px solid rgba(195,154,75,.35); pointer-events: none; }\n.frame-corners span { position: absolute; width: 48px; height: 48px; border: 2px solid var(--gold); }\n.frame-corners span:nth-child(1) { top: 6px; left: 6px; border-right: 0; border-bottom: 0; }\n.frame-corners span:nth-child(2) { top: 6px; right: 6px; border-left: 0; border-bottom: 0; }\n.frame-corners span:nth-child(3) { bottom: 6px; left: 6px; border-right: 0; border-top: 0; }\n.frame-corners span:nth-child(4) { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }\n\n.entrance-card {\n  width: min(580px, 100%);\n  background: var(--ivory);\n  border-radius: 34px;\n  padding: 50px 36px 40px;\n  text-align: center;\n  box-shadow: 0 30px 80px -30px rgba(122,31,36,.35);\n  outline: 1px solid rgba(195,154,75,.3);\n  outline-offset: -12px;\n  animation: floatIn 1s ease both;\n}\n.om { font-family: var(--tamil); font-size: 2rem; color: var(--gold); font-weight: 600; }\n.sri { font-family: var(--tamil); font-size: .9rem; margin-top: 4px; }\n.sri.gold { color: var(--gold-dark); }\n\n/* Envelope */\n.envelope {\n  position: relative; width: 230px; height: 160px;\n  margin: 22px auto 0; border: 0; background: none; cursor: pointer;\n  perspective: 800px;\n  animation: bob 3s ease-in-out infinite;\n}\n.env-back, .env-pocket, .env-flap, .env-letter { position: absolute; left: 0; right: 0; }\n.env-back { inset: 0; background: var(--maroon-2); border-radius: 6px; box-shadow: 0 18px 30px -12px rgba(0,0,0,.45); }\n.env-letter {\n  left: 18px; right: 18px; top: 18px; height: 140px;\n  background: linear-gradient(#fffaf0, #f3e4c7);\n  border-radius: 4px; transition: transform .8s ease .4s;\n}\n.env-pocket {\n  bottom: 0; height: 100%;\n  background: linear-gradient(160deg, #8f272d, #6d1c21);\n  clip-path: polygon(0 35%, 50% 72%, 100% 35%, 100% 100%, 0 100%);\n  border-radius: 6px;\n}\n.env-flap {\n  top: 0; height: 62%;\n  background: linear-gradient(#94292f, #7a1f24);\n  clip-path: polygon(0 0, 100% 0, 50% 100%);\n  transform-origin: top; transition: transform .7s ease; z-index: 2;\n}\n.env-seal {\n  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);\n  width: 44px; height: 44px; border-radius: 50%; z-index: 3;\n  display: grid; place-items: center;\n  font-family: var(--tamil); font-size: .8rem; color: var(--maroon-2);\n  background: radial-gradient(circle at 35% 30%, #f3d58b, #b8862f);\n  box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 0 0 3px rgba(255,255,255,.2);\n  transition: opacity .3s;\n}\n.envelope.open { animation: none; }\n.envelope.open .env-seal { opacity: 0; }\n.envelope.open .env-flap { transform: rotateX(180deg); z-index: 0; }\n.envelope.open .env-letter { transform: translateY(-70px); }\n\n.tap-hint { font-size: .72rem; color: var(--gold); margin-top: 12px; letter-spacing: .05em; }\n.entrance-ta { font-family: var(--tamil); color: var(--maroon); font-size: 1.15rem; line-height: 1.9; margin-top: 26px; }\n.entrance-en { font-size: .82rem; color: var(--muted); margin-top: 14px; }\n\n/* ===================== TOPBAR ===================== */\n.topbar {\n  position: sticky; top: 0; z-index: 50;\n  width: min(1000px, 100%); margin: 0 auto;\n  display: flex; align-items: center; justify-content: space-between;\n  padding: 10px 22px;\n  background: rgba(255, 248, 237, .82);\n  backdrop-filter: blur(12px);\n  border-bottom: 1px solid rgba(195,154,75,.25);\n}\n.brand { display: flex; align-items: center; gap: 10px; }\n.brand-om {\n  width: 38px; height: 38px; border-radius: 50%;\n  display: grid; place-items: center;\n  font-family: var(--tamil); font-size: .8rem; color: #fff;\n  background: radial-gradient(circle at 35% 30%, #e8c77b, #a87b2c);\n}\n.brand-text { display: flex; flex-direction: column; line-height: 1.15; }\n.brand-text b { font-family: var(--tamil); font-weight: 500; font-size: .72rem; }\n.brand-text small { font-family: var(--serif); font-size: .85rem; }\n.top-actions { display: flex; gap: 18px; font-size: .82rem; }\n.top-actions a { padding: 4px 0; border-bottom: 2px solid transparent; transition: .3s; }\n.top-actions a:hover, .top-actions a.active { border-color: var(--maroon); color: var(--maroon); }\n\n/* ===================== LAYOUT ===================== */\nmain { width: min(1000px, 100%); margin: 0 auto; padding: 0 18px; }\n.section { padding: 60px 0; text-align: center; }\n.card {\n  background: rgba(255, 250, 242, .82);\n  backdrop-filter: blur(6px);\n  border-radius: var(--radius);\n  padding: 50px 34px;\n  box-shadow: var(--shadow);\n  border: 1px solid rgba(255,255,255,.7);\n}\n.card.narrow { max-width: 780px; margin: 0 auto; }\n\nh1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--ink); }\nh2 { font-size: clamp(2rem, 4.5vw, 2.8rem); line-height: 1.15; }\nh2.left { text-align: left; }\n.eyebrow { font-size: .68rem; letter-spacing: .25em; text-transform: uppercase; color: var(--maroon); font-weight: 600; margin-bottom: 10px; }\n.eyebrow.light { color: var(--gold-2); }\n.ta-title { font-family: var(--tamil); color: var(--gold-dark); font-weight: 500; font-size: clamp(1.5rem, 3.6vw, 2rem); }\n.ta-title.light { color: var(--gold-2); }\n.ta-title.small { font-size: 1.3rem; margin-top: 20px; }\n.lead { color: var(--muted); max-width: 620px; margin: 14px auto 0; font-size: .95rem; }\n.muted { color: var(--muted); font-size: .9rem; margin-top: 6px; }\n.tiny { font-size: .7rem; color: var(--muted); margin-top: 10px; }\n.gold { color: var(--gold-dark); }\n.divider {\n  display: flex; align-items: center; justify-content: center; gap: 14px;\n  color: var(--gold); margin: 14px auto; font-size: 1rem;\n}\n.divider::before, .divider::after { content: \"\"; width: 70px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }\n.divider::after { transform: scaleX(-1); }\n\n/* Buttons */\n.btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 22px 0 6px; }\n.btn-row.left { justify-content: flex-start; }\n.btn {\n  padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: .85rem;\n  border: 1px solid transparent; cursor: pointer; font-family: inherit;\n  transition: transform .25s, box-shadow .25s;\n}\n.btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px rgba(122,31,36,.5); }\n.btn-primary { background: var(--maroon); color: #fff; }\n.btn-light { background: #fff; color: var(--ink); border-color: rgba(195,154,75,.45); }\n\n/* ===================== HERO / SCRATCH ===================== */\n.hero { padding-top: 40px; }\n.hero-card { max-width: 760px; margin: 0 auto; }\n.scratch-hint { font-family: var(--serif); color: var(--gold-dark); margin: 14px 0; font-size: 1.05rem; }\n.scratch-wrap {\n  position: relative; width: min(440px, 100%); height: 170px; margin: 0 auto;\n  border-radius: 18px; overflow: hidden;\n  background: linear-gradient(135deg, #fffaf0, #f7e7c9);\n  box-shadow: 0 15px 30px -15px rgba(122,31,36,.45);\n  user-select: none; -webkit-user-select: none;\n}\n.couple-names {\n  position: absolute; inset: 0;\n  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px;\n}\n.couple-names .name { font-family: var(--serif); font-size: 2.3rem; letter-spacing: .18em; color: var(--maroon); font-weight: 600; }\n.couple-names .amp { color: var(--gold); font-size: .8rem; letter-spacing: .4em; }\n#scratchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; transition: opacity .8s; }\n#scratchCanvas.done { opacity: 0; pointer-events: none; }\n.scratch-wrap.revealed .couple-names { animation: glow 2s ease; }\n\n.pill-row {\n  display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;\n  background: #fff; padding: 10px 22px; border-radius: 999px; margin-top: 18px;\n  font-size: .82rem; font-weight: 600; border: 1px solid rgba(195,154,75,.3);\n}\n.pill-row i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }\n\n/* ===================== STRIP ===================== */\n.blessing-strip .ta-strip { font-family: var(--tamil); font-size: 1.4rem; color: var(--maroon); }\n.blessing-strip p:last-child { color: var(--muted); font-family: var(--serif); font-size: 1.15rem; font-style: italic; }\n\n/* ===================== FAMILY ===================== */\n.family-grid { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 16px; margin-top: 26px; }\n.family-col h3 { font-size: 1.8rem; margin-bottom: 14px; }\n.ta-sub { font-family: var(--tamil); color: var(--gold-dark); }\n.family-mid { display: flex; align-items: center; justify-content: center; position: relative; }\n.family-mid::before { content: \"\"; position: absolute; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, var(--gold), transparent); }\n.family-mid span { writing-mode: vertical-rl; font-family: var(--tamil); color: var(--gold-dark); background: var(--ivory); padding: 8px 0; position: relative; font-size: .85rem; }\n.person {\n  background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px;\n  display: flex; flex-direction: column; gap: 2px;\n  border: 1px solid rgba(195,154,75,.15);\n  transition: transform .3s;\n}\n.person:hover { transform: translateY(-3px); }\n.person small { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--maroon); font-weight: 700; }\n.person b { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; }\n.person span { font-family: var(--tamil); color: var(--gold-dark); font-size: .9rem; }\n.person.highlight { background: linear-gradient(135deg, #fbeee0, #f6e0cc); }\n\n/* ===================== LOVE STORY ===================== */\n.heart { color: var(--maroon); font-size: 1.4rem; margin: 14px 0; animation: beat 1.4s infinite; }\n.story-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 10px; }\n.story { text-align: left; }\n.story .photo {\n  position: relative; aspect-ratio: 3/4; border-radius: 18px; overflow: hidden;\n  background-color: #e9cfae;\n  background-image: linear-gradient(160deg, #f3dcbc, #c99c6d);\n  background-size: cover; background-position: center;\n  box-shadow: 0 15px 30px -15px rgba(0,0,0,.4);\n  transition: transform .4s;\n}\n.story .photo:hover { transform: scale(1.03) rotate(-1deg); }\n.story .photo span {\n  position: absolute; top: 10px; left: 10px;\n  background: rgba(255,255,255,.85); color: var(--maroon);\n  font-family: var(--serif); font-weight: 700; padding: 2px 10px; border-radius: 999px;\n}\n.story figcaption { margin-top: 10px; display: flex; flex-direction: column; }\n.story figcaption b { font-family: var(--serif); font-size: 1.2rem; }\n.story figcaption small { color: var(--muted); }\nblockquote {\n  margin: 34px auto 0; max-width: 600px;\n  font-family: var(--serif); font-size: 1.35rem; font-style: italic; color: var(--ink);\n}\nblockquote .q { display: block; font-size: 3rem; line-height: .6; color: var(--gold); }\nblockquote cite { display: block; margin-top: 12px; font-style: normal; color: var(--maroon); font-weight: 600; }\n.ta-line { font-family: var(--tamil); color: var(--gold-dark); margin-top: 12px; }\n\n/* ===================== EVENTS ===================== */\n.event-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; text-align: left; }\n.event-card {\n  background: rgba(255, 248, 238, .9); border-radius: 22px; padding: 28px;\n  border-top: 3px solid var(--maroon);\n  box-shadow: var(--shadow); transition: transform .35s;\n}\n.event-card:hover { transform: translateY(-5px); }\n.event-tag { font-family: var(--tamil); font-size: .72rem; color: var(--maroon); text-transform: uppercase; letter-spacing: .12em; font-weight: 600; }\n.event-card h3 { font-size: 2rem; margin: 6px 0; }\n.event-time { font-weight: 600; font-size: .85rem; }\n.event-place { color: #2d5a3a; font-size: .85rem; margin-top: 8px; }\n.event-desc { color: var(--muted); font-size: .85rem; margin-top: 8px; }\n\n/* ===================== COUNTDOWN ===================== */\n.muhurtham-card {\n  position: relative; overflow: hidden;\n  background: linear-gradient(135deg, #8a242a, #5e161a);\n  border-radius: var(--radius); padding: 50px 24px; color: #fff;\n  box-shadow: 0 30px 60px -25px rgba(94,22,26,.7);\n}\n.muhurtham-card::after {\n  content: \"\"; position: absolute; width: 220px; height: 220px; border-radius: 50%;\n  top: -80px; right: -60px; background: rgba(255,255,255,.06);\n}\n.muhurtham-sub { font-family: var(--serif); font-size: 1.25rem; margin-top: 10px; color: #f7e9d6; }\n.countdown { display: flex; justify-content: center; gap: 14px; margin-top: 28px; flex-wrap: wrap; }\n.countdown div {\n  width: 88px; padding: 16px 0; border-radius: 14px;\n  background: rgba(255,255,255,.08); border: 1px solid rgba(226,194,122,.35);\n  display: flex; flex-direction: column;\n}\n.countdown b { font-family: var(--serif); font-size: 2.2rem; color: var(--gold-2); font-weight: 600; line-height: 1.1; }\n.countdown small { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: #e9d3c0; }\n\n/* ===================== TIMELINE ===================== */\n.timeline { max-width: 700px; margin: 26px auto 0; display: grid; gap: 14px; text-align: left; }\n.tl-item {\n  display: grid; grid-template-columns: 120px 1fr; gap: 16px;\n  background: rgba(255,250,242,.85); padding: 20px; border-radius: 18px;\n  box-shadow: var(--shadow); border-left: 3px solid var(--gold);\n}\n.tl-time b { display: block; color: var(--maroon); font-size: 1rem; }\n.tl-time small { color: var(--muted); font-size: .72rem; }\n.tl-body h4 { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }\n.tl-body p { color: var(--muted); font-size: .85rem; }\n\n/* ===================== VENUE ===================== */\n.venue-card { display: grid; grid-template-columns: 1.1fr 1fr; gap: 26px; text-align: left; }\n.info-grid { display: grid; gap: 10px; margin-top: 16px; }\n.info-grid div { background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; }\n.info-grid small { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--maroon); font-weight: 700; }\n.info-grid b { font-size: .88rem; font-weight: 600; }\n.map-box { border-radius: 18px; overflow: hidden; min-height: 320px; box-shadow: var(--shadow); }\n.map-box iframe { width: 100%; height: 100%; min-height: 320px; border: 0; }\n.dropdown { position: relative; }\n.dropdown-menu {\n  position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 260px;\n  background: #fff; border-radius: 14px; padding: 6px; box-shadow: var(--shadow);\n  display: none; flex-direction: column;\n}\n.dropdown-menu.open { display: flex; }\n.dropdown-menu a { padding: 10px 12px; border-radius: 10px; font-size: .85rem; }\n.dropdown-menu a:hover { background: var(--cream); }\n\n/* ===================== FOOTER ===================== */\n.footer { text-align: center; padding: 40px 20px 60px; color: var(--muted); font-size: .85rem; }\n.footer .gold { font-family: var(--serif); font-size: 1.15rem; margin-top: 4px; }\n\n/* ===================== MUSIC BUTTON ===================== */\n.music-btn {\n  position: fixed; right: 18px; bottom: 18px; z-index: 60;\n  width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;\n  background: var(--maroon); color: #fff; font-size: 1.2rem;\n  box-shadow: 0 10px 25px -8px rgba(94,22,26,.7);\n  display: none;\n}\n.music-btn.show { display: block; }\n.music-btn.playing { animation: spin 4s linear infinite; }\n\n/* ===================== PETALS ===================== */\n.petals { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }\n.petal {\n  position: absolute; top: -40px;\n  width: 14px; height: 14px;\n  background: radial-gradient(circle at 30% 30%, #ffd9a0, #e08a2e);\n  border-radius: 80% 0 80% 0;\n  opacity: .85;\n  animation: fall linear forwards;\n}\n.petal.rose { background: radial-gradient(circle at 30% 30%, #ff9aa5, #b3263a); }\n.petal.jasmine { background: radial-gradient(circle at 30% 30%, #fff, #f1e4c8); }\n\n/* ===================== SCROLL REVEAL ===================== */\n.reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s ease, transform 1s ease; }\n.reveal.visible { opacity: 1; transform: none; }\n\n/* ===================== KEYFRAMES ===================== */\n@keyframes floatIn { from { opacity: 0; transform: translateY(30px) scale(.97); } }\n@keyframes bob { 50% { transform: translateY(-6px); } }\n@keyframes beat { 50% { transform: scale(1.25); } }\n@keyframes spin { to { transform: rotate(360deg); } }\n@keyframes glow { 0% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 12px rgba(195,154,75,.8)); } }\n@keyframes fall {\n  to { transform: translate(var(--drift, 60px), 110vh) rotate(var(--rot, 540deg)); opacity: .2; }\n}\n\n/* ===================== RESPONSIVE ===================== */\n@media (max-width: 760px) {\n  .top-actions { gap: 12px; font-size: .75rem; }\n  .brand-text { display: none; }\n  .card { padding: 36px 18px; }\n  .family-grid { grid-template-columns: 1fr; }\n  .family-mid { height: 40px; }\n  .family-mid::before { display: none; }\n  .family-mid span { writing-mode: horizontal-tb; padding: 0 12px; }\n  .story-grid, .event-grid, .venue-card { grid-template-columns: 1fr; }\n  .tl-item { grid-template-columns: 1fr; gap: 6px; }\n  .countdown div { width: 70px; }\n  .couple-names .name { font-size: 1.8rem; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *, *::before, *::after { animation: none !important; transition: none !important; }\n  .reveal { opacity: 1; transform: none; }\n}\n";
+window.INVITE_JS = "/* ✏️ EDIT: muhurtham date/time (local time, 24h) used for the countdown */\nconst WEDDING_DATE = new Date(window.INVITE_DATE || \"2026-12-13T07:30:00+05:30\");\n\n/* ===================== ENTRANCE ===================== */\nconst envelope = document.getElementById(\"envelope\");\nconst entrance = document.getElementById(\"entrance\");\nconst music = document.getElementById(\"bgMusic\");\nconst musicBtn = document.getElementById(\"musicBtn\");\n\nenvelope.addEventListener(\"click\", () => {\n  if (envelope.classList.contains(\"open\")) return;\n  envelope.classList.add(\"open\");\n  playMusic();\n  burstPetals(40);\n  setTimeout(() => {\n    entrance.classList.add(\"hide\");\n    document.body.classList.remove(\"locked\");\n    if (hasMusic) musicBtn.classList.add(\"show\");\n    initScratch();\n    startPetalRain();\n  }, 1400);\n});\n\n/* ===================== MUSIC ===================== */\nconst hasMusic = !!music.querySelector(\"source[src]\");\nfunction playMusic() {\n  if (!hasMusic) return;\n  music.play().then(() => musicBtn.classList.add(\"playing\")).catch(() => {});\n}\nmusicBtn.addEventListener(\"click\", () => {\n  if (music.paused) playMusic();\n  else { music.pause(); musicBtn.classList.remove(\"playing\"); }\n});\n\n/* ===================== PETALS ===================== */\nconst petals = document.getElementById(\"petals\");\nconst kinds = [\"\", \"rose\", \"jasmine\"];\n\nfunction makePetal(fast) {\n  const p = document.createElement(\"span\");\n  p.className = \"petal \" + kinds[Math.floor(Math.random() * kinds.length)];\n  const size = 8 + Math.random() * 10;\n  p.style.left = Math.random() * 100 + \"vw\";\n  p.style.width = p.style.height = size + \"px\";\n  p.style.setProperty(\"--drift\", (Math.random() * 200 - 100) + \"px\");\n  p.style.setProperty(\"--rot\", (Math.random() * 720) + \"deg\");\n  const dur = fast ? 3 + Math.random() * 2 : 7 + Math.random() * 6;\n  p.style.animationDuration = dur + \"s\";\n  p.style.animationDelay = (fast ? Math.random() : 0) + \"s\";\n  petals.appendChild(p);\n  setTimeout(() => p.remove(), (dur + 1.5) * 1000);\n}\nfunction burstPetals(n) { for (let i = 0; i < n; i++) makePetal(true); }\nfunction startPetalRain() {\n  if (matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n  setInterval(() => { if (!document.hidden) makePetal(false); }, 900);\n}\n\n/* ===================== SCRATCH CARD ===================== */\nfunction initScratch() {\n  const wrap = document.getElementById(\"scratchWrap\");\n  const canvas = document.getElementById(\"scratchCanvas\");\n  const ctx = canvas.getContext(\"2d\");\n  const dpr = window.devicePixelRatio || 1;\n  const w = wrap.clientWidth, h = wrap.clientHeight;\n  canvas.width = w * dpr; canvas.height = h * dpr;\n  ctx.scale(dpr, dpr);\n\n  // Gold foil\n  const g = ctx.createLinearGradient(0, 0, w, h);\n  g.addColorStop(0, \"#b8862f\"); g.addColorStop(.3, \"#f1d488\");\n  g.addColorStop(.55, \"#c79a45\"); g.addColorStop(.8, \"#f3da94\"); g.addColorStop(1, \"#a97a2a\");\n  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);\n  ctx.strokeStyle = \"rgba(255,255,255,.15)\"; ctx.lineWidth = 2;\n  for (let x = -h; x < w; x += 10) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.stroke(); }\n  ctx.fillStyle = \"#5e161a\";\n  ctx.font = \"600 20px Manrope, sans-serif\";\n  ctx.textAlign = \"center\"; ctx.textBaseline = \"middle\";\n  ctx.fillText(\"✦ Scratch to Reveal ✦\", w / 2, h / 2);\n\n  ctx.globalCompositeOperation = \"destination-out\";\n  let drawing = false, last = null, done = false;\n\n  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };\n  const scratch = p => {\n    ctx.strokeStyle = \"#000\"; ctx.lineWidth = 38; ctx.lineCap = \"round\"; ctx.lineJoin = \"round\";\n    ctx.beginPath();\n    ctx.moveTo((last || p).x, (last || p).y);\n    ctx.lineTo(p.x, p.y); ctx.stroke();\n    last = p;\n  };\n  const check = () => {\n    if (done) return;\n    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;\n    let clear = 0;\n    for (let i = 3; i < data.length; i += 64) if (data[i] === 0) clear++;\n    if (clear / (data.length / 64) > 0.45) {\n      done = true;\n      canvas.classList.add(\"done\");\n      wrap.classList.add(\"revealed\");\n      burstPetals(50);\n    }\n  };\n\n  canvas.addEventListener(\"pointerdown\", e => { drawing = true; last = null; canvas.setPointerCapture(e.pointerId); scratch(pos(e)); });\n  canvas.addEventListener(\"pointermove\", e => { if (drawing) scratch(pos(e)); });\n  [\"pointerup\", \"pointercancel\"].forEach(t => canvas.addEventListener(t, () => { drawing = false; check(); }));\n}\n\n/* ===================== COUNTDOWN ===================== */\nconst pad = n => String(n).padStart(2, \"0\");\nfunction tick() {\n  let diff = Math.max(0, WEDDING_DATE - new Date());\n  const d = Math.floor(diff / 864e5); diff %= 864e5;\n  const h = Math.floor(diff / 36e5); diff %= 36e5;\n  const m = Math.floor(diff / 6e4);\n  const s = Math.floor((diff % 6e4) / 1000);\n  document.getElementById(\"cd-d\").textContent = pad(d);\n  document.getElementById(\"cd-h\").textContent = pad(h);\n  document.getElementById(\"cd-m\").textContent = pad(m);\n  document.getElementById(\"cd-s\").textContent = pad(s);\n}\ntick(); setInterval(tick, 1000);\n\n/* ===================== SCROLL REVEAL + ACTIVE NAV ===================== */\nconst io = new IntersectionObserver(entries => {\n  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add(\"visible\"); io.unobserve(e.target); } });\n}, { threshold: 0.12 });\ndocument.querySelectorAll(\".reveal\").forEach(el => io.observe(el));\n\nconst navLinks = document.querySelectorAll(\".top-actions a\");\nconst navIO = new IntersectionObserver(entries => {\n  entries.forEach(e => {\n    if (e.isIntersecting) navLinks.forEach(a => a.classList.toggle(\"active\", a.getAttribute(\"href\") === \"#\" + e.target.id));\n  });\n}, { rootMargin: \"-45% 0px -50% 0px\" });\n[\"family\", \"events\", \"venue\", \"blessings\"].forEach(id => navIO.observe(document.getElementById(id)));\n\n/* ===================== CONTACT DROPDOWN ===================== */\nconst contactBtn = document.getElementById(\"contactBtn\");\nconst contactMenu = document.getElementById(\"contactMenu\");\ncontactBtn.addEventListener(\"click\", e => { e.stopPropagation(); contactMenu.classList.toggle(\"open\"); });\ndocument.addEventListener(\"click\", () => contactMenu.classList.remove(\"open\"));\n";
+
+</script>
+<script>
+/* Builds a complete, self-contained invitation HTML from form data.
+   Needs window.INVITE_CSS and window.INVITE_JS (js/template-assets.js). */
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function parseDate(iso) {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+const fmtDate = iso => { const d = parseDate(iso); return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : ""; };
+const fmtDay = iso => { const d = parseDate(iso); return d ? DAYS[d.getDay()] : ""; };
+const fmtShort = iso => { const d = parseDate(iso); return d ? `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` : ""; };
+function fmtTime(t) {
+  if (!t) return "";
+  let [h, m] = t.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ap}`;
+}
+const fmtTimeLoose = t => fmtTime(t).replace(/^0/, "");
+
+function person(role, en, ta, highlight) {
+  return `<div class="person${highlight ? " highlight" : ""}"><small>${esc(role)}</small><b>${esc(en)}</b><span>${esc(ta)}</span></div>`;
+}
+
+function buildInvitation(d) {
+  const g = d.groomShort || "Groom", b = d.brideShort || "Bride";
+  const weddingDay = fmtDay(d.wDate), weddingDate = fmtDate(d.wDate);
+  const wTimeRange = `${fmtTimeLoose(d.wStart)}${d.wEnd ? " - " + fmtTimeLoose(d.wEnd) : ""}`;
+  const mapQ = encodeURIComponent(d.mapQuery || `${d.venueName} ${d.venueAddress}`);
+  const directions = d.mapLink || `https://www.google.com/maps/search/?api=1&query=${mapQ}`;
+
+  // CSS: drop the placeholder background file reference; inject uploaded one
+  let css = window.INVITE_CSS.replace(/\s*url\("\.\.\/images\/background\.jpg"\)[^,]*,/, "");
+  if (d.bgImage) {
+    css += `\n.page-bg{background:linear-gradient(rgba(246,226,196,.55),rgba(240,214,175,.65)),url("${d.bgImage}") center/cover no-repeat;}`;
+  }
+  css = css.replace(/<\/style/gi, "<\\/style");
+  const js = window.INVITE_JS.replace(/<\/script/gi, "<\\/script");
+
+  const events = [];
+  if (d.rEnabled) events.push(`
+        <article class="event-card">
+          <p class="event-tag">வரவேற்பு • Reception</p>
+          <h3>${esc(fmtDate(d.rDate))}</h3>
+          <p class="event-time">${esc(fmtDay(d.rDate))} • ${esc(fmtTimeLoose(d.rStart))} onwards</p>
+          <p class="event-place">${esc(d.rVenue)}</p>
+          <p class="event-desc">${esc(d.rDesc)}</p>
+        </article>`);
+  events.push(`
+        <article class="event-card">
+          <p class="event-tag">முகூர்த்தம் • Wedding</p>
+          <h3>${esc(weddingDate)}</h3>
+          <p class="event-time">${esc(weddingDay)} • ${esc(wTimeRange)}</p>
+          <p class="event-place">${esc(d.wVenue)}</p>
+          <p class="event-desc">${esc(d.wDesc)}</p>
+        </article>`);
+
+  const timeline = (d.timeline || []).filter(t => t.title).map(t => `
+        <div class="tl-item">
+          <div class="tl-time"><b>${esc(fmtTime(t.time))}</b><small>${esc(fmtShort(t.date))}</small></div>
+          <div class="tl-body"><h4>${esc(t.title)}</h4><p>${esc(t.desc)}</p></div>
+        </div>`).join("");
+
+  const stories = (d.stories || []).map((s, i) => `
+          <figure class="story">
+            <div class="photo"${s.photo ? ` style="background-image:url('${s.photo}')"` : ""}><span>0${i + 1}</span></div>
+            <figcaption><b>${esc(s.title)}</b><small>${esc(s.sub)}</small></figcaption>
+          </figure>`).join("");
+
+  const contacts = (d.contacts || []).filter(c => c.phone).map(c =>
+    `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}">${esc(c.label)} — ${esc(c.phone)}</a>`).join("");
+
+  const muhurthamISO = d.wDate && d.wStart ? `${d.wDate}T${d.wStart}:00+05:30` : "";
+  const title = `${g} & ${b} | Wedding Invitation`;
+
+  return `<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(`${g} & ${b} warmly invite you to their wedding on ${weddingDate}.`)}" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Serif+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+${css}
+</style>
+</head>
+<body class="locked">
+  <div id="entrance" class="entrance">
+    <div class="frame-corners"><span></span><span></span><span></span><span></span></div>
+    <div class="entrance-card">
+      <div class="om">ஓம்</div>
+      <p class="sri">${esc(d.deity)}</p>
+      <button class="envelope" id="envelope" aria-label="Open invitation">
+        <div class="env-back"></div><div class="env-letter"></div><div class="env-pocket"></div><div class="env-flap"></div>
+        <div class="env-seal">ஓம்</div>
+      </button>
+      <p class="tap-hint">✦ Tap the envelope to open ✦</p>
+      <p class="entrance-ta">இரு இதயங்களின் புதிய நல்வாழ்க்கைப் பயணம் தொடங்கும் இந்நன்னாளில், எங்கள் மகிழ்ச்சியில் பங்கேற்று எங்களை வாழ்த்த அன்புடன் அழைக்கிறோம்</p>
+      <p class="entrance-en">As two hearts begin a beautiful journey of love and togetherness, we warmly invite you to share in our joy and celebrations.</p>
+    </div>
+  </div>
+
+  <div id="petals" class="petals" aria-hidden="true"></div>
+  <audio id="bgMusic" loop preload="auto">${d.music ? `<source src="${d.music}" type="${esc(d.musicType || "audio/mpeg")}" />` : ""}</audio>
+  <button id="musicBtn" class="music-btn" aria-label="Toggle music" title="Music">♪</button>
+  <div class="page-bg"></div>
+
+  <header class="topbar">
+    <a href="#top" class="brand"><span class="brand-om">ஓம்</span><span class="brand-text"><b>திருமண அழைப்பிதழ்</b><small>Wedding Invitation</small></span></a>
+    <nav class="top-actions"><a href="#family">Family</a><a href="#events">Events</a><a href="#venue">Venue</a><a href="#blessings">Bless Us</a></nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section reveal">
+      <div class="card hero-card">
+        <p class="sri gold">${esc(d.deity)}</p>
+        <p class="eyebrow">Together with our families</p>
+        <h1 class="ta-title">அன்புடன் அழைக்கிறோம்</h1>
+        <p class="scratch-hint">✦ Scratch the card to reveal the couple ✦</p>
+        <div class="scratch-wrap" id="scratchWrap">
+          <div class="couple-names"><span class="name">${esc(g.toUpperCase())}</span><span class="amp">✦ ✧ ✦</span><span class="name">${esc(b.toUpperCase())}</span></div>
+          <canvas id="scratchCanvas"></canvas>
+        </div>
+        <p class="tiny">Use your finger or mouse ✦ Drag across the gold foil</p>
+        <div class="divider">✾</div>
+        <p class="lead">With the blessings of our elders and the love of our families, we warmly invite you to celebrate our ${d.rEnabled ? "reception and " : ""}wedding ceremony.</p>
+        <div class="pill-row"><span>${esc(weddingDay)}</span><i></i><span>${esc(weddingDate)}</span><i></i><span>${esc(d.city)}</span></div>
+        <div class="btn-row"><a href="#events" class="btn btn-primary">View Events</a><a href="#venue" class="btn btn-light">Open Map</a></div>
+        <p class="tiny gold">✦ Scroll for full details ✦</p>
+      </div>
+    </section>
+
+    <section class="section blessing-strip reveal">
+      <p class="ta-strip">மங்களம் • நல்வாழ்வு • ஆனந்தம்</p>
+      <div class="divider">✾</div>
+      <p>A celebration of love, family, tradition, and new beginnings.</p>
+    </section>
+
+    <section id="family" class="section reveal">
+      <div class="card">
+        <p class="eyebrow">குடும்ப அறிமுகம் • Family Introduction</p>
+        <h2>With the Blessings of Both Families</h2>
+        <div class="divider">✾</div>
+        <div class="family-grid">
+          <div class="family-col">
+            <p class="ta-sub">மணமகன் குடும்பம்</p><h3>Groom's Family</h3>
+            ${person("Father", d.gFather, d.gFatherTa)}${person("Mother", d.gMother, d.gMotherTa)}${person("Groom", d.groomFull, d.groomFullTa, true)}
+          </div>
+          <div class="family-mid"><span>மணம்</span></div>
+          <div class="family-col">
+            <p class="ta-sub">மணமகள் குடும்பம்</p><h3>Bride's Family</h3>
+            ${person("Father", d.bFather, d.bFatherTa)}${person("Mother", d.bMother, d.bMotherTa)}${person("Bride", d.brideFull, d.brideFullTa, true)}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="loveStory" class="section reveal">
+      <div class="card narrow">
+        <div class="divider">✾</div>
+        <p class="eyebrow">A story written in love</p>
+        <h2>Our Beautiful Beginning</h2>
+        <p class="lead">Some moments become memories. Some memories become forever. And some hearts are simply meant to find each other.</p>
+        <div class="heart">♥</div>
+        <div class="story-grid">${stories}
+        </div>
+        <blockquote><span class="q">“</span>${esc(d.quote)}<cite>${esc(g)} ♥ ${esc(b)}</cite></blockquote>
+        <p class="ta-line">இரு மனங்கள் இணைந்து, அன்பால் வாழ்நாள் முழுவதும் பயணிப்போம்.</p>
+      </div>
+    </section>
+
+    <section id="events" class="section reveal">
+      <p class="eyebrow">Ceremony Details</p>
+      <h2>Wedding Events</h2>
+      <div class="divider">✾</div>
+      <p class="lead">Join us for the cherished moments of our family celebration.</p>
+      <div class="event-grid"${events.length === 1 ? ' style="grid-template-columns:1fr;max-width:520px;margin-inline:auto"' : ""}>${events.join("")}
+      </div>
+    </section>
+
+    <section class="section muhurtham reveal">
+      <div class="muhurtham-card">
+        <p class="eyebrow light">Auspicious Time</p>
+        <h2 class="ta-title light">முகூர்த்தம் நேரம்</h2>
+        <p class="muhurtham-sub">Wedding Muhurtham — ${esc(weddingDate)} at ${esc(wTimeRange)}</p>
+        <div class="countdown" id="countdown">
+          <div><b id="cd-d">00</b><small>Days</small></div><div><b id="cd-h">00</b><small>Hours</small></div>
+          <div><b id="cd-m">00</b><small>Minutes</small></div><div><b id="cd-s">00</b><small>Seconds</small></div>
+        </div>
+      </div>
+    </section>
+
+    ${timeline ? `<section class="section reveal">
+      <p class="eyebrow">Schedule</p>
+      <h2>Day Timeline</h2>
+      <div class="divider">✾</div>
+      <div class="timeline">${timeline}
+      </div>
+    </section>` : ""}
+
+    <section id="venue" class="section reveal">
+      <div class="card venue-card">
+        <div class="venue-info">
+          <p class="eyebrow">Venue</p>
+          <h2 class="left">${esc(d.venueName)}</h2>
+          <p class="muted">${esc(d.venueAddress)}</p>
+          <p class="muted">Please arrive ${esc(d.arriveEarly || "20")} minutes early to comfortably join the ceremony.</p>
+          <div class="btn-row left">
+            <a class="btn btn-primary" target="_blank" rel="noopener" href="${esc(directions)}">Get Directions</a>
+            <div class="dropdown">
+              <button class="btn btn-light" id="contactBtn">✆ Contact Family ⌄</button>
+              <div class="dropdown-menu" id="contactMenu">${contacts || "<a>Contact details coming soon</a>"}</div>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div><small>Dress Code</small><b>${esc(d.dressCode)}</b></div>
+            <div><small>District</small><b>${esc(d.district)}</b></div>
+            <div><small>Parking</small><b>${esc(d.parking)}</b></div>
+            <div><small>Blessings</small><b>Your presence means a lot</b></div>
+          </div>
+        </div>
+        <div class="map-box">
+          <iframe loading="lazy" title="Venue map" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${mapQ}&z=15&output=embed"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section id="blessings" class="section reveal">
+      <div class="card narrow">
+        <p class="eyebrow">With Love</p>
+        <h2>We Seek Your Blessings</h2>
+        <div class="divider">✾</div>
+        <p class="lead">Your presence, blessings, and joyful wishes will make our day even more memorable and meaningful.</p>
+        <p class="ta-title small">நல்வாழ்த்துகளுடன் வருக</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="divider">✾</div>
+    <p>Made with love for our family and friends.</p>
+    <p class="gold">${esc(g)} &amp; ${esc(b)} • Wedding Celebration ${esc((d.wDate || "").slice(0, 4))}</p>
+  </footer>
+
+  <script>window.INVITE_DATE = ${JSON.stringify(muhurthamISO)};<\/script>
+  <script>
+${js}
+  <\/script>
+</body>
+</html>`;
+}
+
+</script>
+<script>
+/* Wedding Invitation Generator — form handling, preview & download */
+const STORE_KEY = "wedding-invite-generator-v1";
+const form = document.getElementById("inviteForm");
+const $ = id => document.getElementById(id);
+const media = { bgImage: "", music: "", musicType: "", photos: ["", "", ""] };
+let lastHtml = "", lastUrl = "";
+
+/* ---------- toast ---------- */
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- dynamic rows ---------- */
+function rowHTML(fields, values = {}, removable = true) {
+  return `<div class="row-card">${removable ? '<button type="button" class="del" title="Remove">×</button>' : ""}
+    <div class="grid">${fields.map(f => `<label class="${f.full ? "full" : ""}">${f.label}
+      <input data-field="${f.key}" type="${f.type || "text"}" value="${String(values[f.key] ?? "").replace(/"/g, "&quot;")}" ${f.ph ? `placeholder="${f.ph}"` : ""}/></label>`).join("")}
+    </div></div>`;
+}
+function addRow(container, fields, values, removable = true) {
+  container.insertAdjacentHTML("beforeend", rowHTML(fields, values, removable));
+  const card = container.lastElementChild;
+  card.querySelector(".del")?.addEventListener("click", () => { card.remove(); save(); });
+  return card;
+}
+const readRows = container => [...container.querySelectorAll(".row-card")].map(card =>
+  Object.fromEntries([...card.querySelectorAll("[data-field]")].map(i => [i.dataset.field, i.value.trim()])));
+
+const TL_FIELDS = [
+  { key: "time", label: "Time", type: "time" },
+  { key: "date", label: "Date", type: "date" },
+  { key: "title", label: "Title", full: true, ph: "Reception — வரவேற்பு" },
+  { key: "desc", label: "Description", full: true },
+];
+const CONTACT_FIELDS = [
+  { key: "label", label: "Label", ph: "Groom's Family" },
+  { key: "phone", label: "Phone", type: "tel", ph: "+91 98765 43210" },
+];
+const STORY_FIELDS = [
+  { key: "title", label: "Title" },
+  { key: "sub", label: "Subtitle" },
+];
+
+function defaultTimeline(d) {
+  const rows = [];
+  if (d.rEnabled) {
+    rows.push({ time: d.rStart, date: d.rDate, title: "Reception — வரவேற்பு", desc: "Join us to meet the couple, share your blessings, and celebrate this beautiful occasion." });
+    rows.push({ time: addMinutes(d.rStart, 30), date: d.rDate, title: "Grand Dinner — இரவு விருந்து", desc: "Enjoy a delicious dinner with family and friends as we celebrate together." });
+  }
+  rows.push({ time: d.wStart, date: d.wDate, title: "Muhurtham — முகூர்த்தம்", desc: "Witness the sacred wedding ceremony as the couple begins their beautiful journey together." });
+  rows.push({ time: d.wEnd ? addMinutes(d.wEnd, 30) : "", date: d.wDate, title: "Wedding Lunch — விருந்து", desc: "Please stay and join us for a traditional feast." });
+  return rows;
+}
+function addMinutes(t, mins) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  const total = (h * 60 + m + mins) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function renderStories(stories) {
+  const box = $("storyRows"); box.innerHTML = "";
+  stories.forEach((s, i) => {
+    const card = addRow(box, STORY_FIELDS, s, false);
+    card.querySelector(".grid").insertAdjacentHTML("afterbegin",
+      `<label class="full">Photo ${i + 1}<input type="file" accept="image/*" data-photo="${i}" /><img class="thumb" alt="" /></label>`);
+    const thumb = card.querySelector(".thumb");
+    if (media.photos[i]) { thumb.src = media.photos[i]; thumb.classList.add("show"); }
+    card.querySelector("[data-photo]").addEventListener("change", async e => {
+      const f = e.target.files[0]; if (!f) return;
+      media.photos[i] = await imageToDataURL(f, 900);
+      thumb.src = media.photos[i]; thumb.classList.add("show"); save();
+    });
+  });
+}
+
+/* ---------- files ---------- */
+function imageToDataURL(file, maxSize) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+const fileToDataURL = file => new Promise((res, rej) => {
+  const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file);
+});
+
+$("bgFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  media.bgImage = await imageToDataURL(f, 1600);
+  $("bgThumb").src = media.bgImage; $("bgThumb").classList.add("show"); save();
+});
+$("musicFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const mb = f.size / 1048576;
+  media.music = await fileToDataURL(f); media.musicType = f.type || "audio/mpeg";
+  $("musicInfo").textContent = `✓ ${f.name} (${mb.toFixed(1)} MB)${mb > 5 ? " — large file, invitation will load slower" : ""}`;
+  save();
+});
+
+/* ---------- collect / save / restore ---------- */
+function collect() {
+  const fd = new FormData(form);
+  const d = {};
+  for (const [k, v] of fd.entries()) if (typeof v === "string") d[k] = v.trim();
+  d.rEnabled = form.rEnabled.checked;
+  d.timeline = readRows($("timelineRows"));
+  d.contacts = readRows($("contactRows"));
+  d.stories = readRows($("storyRows")).map((s, i) => ({ ...s, photo: media.photos[i] }));
+  d.bgImage = media.bgImage; d.music = media.music; d.musicType = media.musicType;
+  return d;
+}
+
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const d = collect();
+    const textOnly = { ...d, timelineCustom: !timelineAuto, stories: d.stories.map(({ photo, ...s }) => s), bgImage: "", music: "" };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(textOnly)); } catch { /* storage full / disabled */ }
+  }, 400);
+}
+
+function restore() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch {}
+  if (saved) {
+    for (const [k, v] of Object.entries(saved)) {
+      const el = form.elements[k];
+      if (el && el.type !== "file" && typeof v === "string") el.value = v;
+    }
+    if (typeof saved.rEnabled === "boolean") form.rEnabled.checked = saved.rEnabled;
+  }
+  const d = collect();
+  if (saved?.timelineCustom) timelineAuto = false;
+  (saved?.timeline?.length ? saved.timeline : defaultTimeline(d)).forEach(r => addRow($("timelineRows"), TL_FIELDS, r));
+  (saved?.contacts?.length ? saved.contacts : [
+    { label: "Groom's Family", phone: "+91 98765 43210" },
+    { label: "Bride's Family", phone: "+91 91234 56789" },
+  ]).forEach(r => addRow($("contactRows"), CONTACT_FIELDS, r));
+  renderStories(saved?.stories?.length === 3 ? saved.stories : [
+    { title: "Two Hearts, One Love", sub: "The beginning of our forever" },
+    { title: "Little Moments, Big Love", sub: "Every smile tells our story" },
+    { title: "Today, Tomorrow, Always", sub: "One beautiful journey, together" },
+  ]);
+  syncReception();
+}
+
+/* ---------- UI wiring ---------- */
+function syncReception() {
+  const on = form.rEnabled.checked;
+  $("receptionFields").style.opacity = on ? 1 : .4;
+  $("receptionFields").querySelectorAll("input").forEach(i => i.disabled = !on);
+}
+/* Timeline follows the event fields until the user edits a timeline row */
+let timelineAuto = true;
+function refillTimeline() {
+  $("timelineRows").innerHTML = "";
+  defaultTimeline(collect()).forEach(r => addRow($("timelineRows"), TL_FIELDS, r));
+}
+$("timelineRows").addEventListener("input", () => { timelineAuto = false; });
+form.addEventListener("input", e => {
+  if (timelineAuto && /^(w|r)(Date|Start|End|Enabled)$/.test(e.target.name || "")) refillTimeline();
+  save();
+});
+form.rEnabled.addEventListener("change", () => {
+  syncReception();
+  if (timelineAuto) refillTimeline();
+  save();
+});
+
+$("addTimeline").addEventListener("click", () => { timelineAuto = false; addRow($("timelineRows"), TL_FIELDS, {}); save(); });
+$("autoTimeline").addEventListener("click", () => {
+  timelineAuto = true; refillTimeline();
+  save(); toast("Timeline filled from your event times");
+});
+$("addContact").addEventListener("click", () => { addRow($("contactRows"), CONTACT_FIELDS, {}); save(); });
+
+$("resetBtn").addEventListener("click", () => {
+  localStorage.removeItem(STORE_KEY);
+  location.reload();
+});
+
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  $("preview").classList.toggle("mobile", b.dataset.view === "mobile");
+}));
+
+/* ---------- generate ---------- */
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  form.classList.add("touched");
+  const firstBad = [...form.querySelectorAll("[required]")].find(i => !i.value.trim());
+  if (firstBad) {
+    firstBad.focus(); firstBad.scrollIntoView({ block: "center" });
+    toast("Please fill the required fields (*)"); return;
+  }
+  const d = collect();
+  lastHtml = buildInvitation(d);
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(new Blob([lastHtml], { type: "text/html" }));
+
+  const frame = $("preview");
+  frame.srcdoc = lastHtml;
+  frame.hidden = false; $("empty").hidden = true;
+  $("downloadBtn").disabled = $("openBtn").disabled = false;
+  const kb = Math.round(lastHtml.length / 1024);
+  $("status").textContent = `Preview — ${d.groomShort} & ${d.brideShort} (${kb > 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB"})`;
+  toast("Invitation generated ✦ tap the envelope in the preview");
+});
+
+function fileName() {
+  const d = collect();
+  const slug = s => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${slug(d.groomShort) || "groom"}-${slug(d.brideShort) || "bride"}-wedding-invitation.html`;
+}
+$("downloadBtn").addEventListener("click", () => {
+  if (!lastUrl) return;
+  const a = document.createElement("a");
+  a.href = lastUrl; a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Downloaded " + a.download);
+});
+$("openBtn").addEventListener("click", () => { if (lastUrl) window.open(lastUrl, "_blank"); });
+
+restore();
+
+</script>
+</body>
+</html>
